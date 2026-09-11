@@ -1,11 +1,11 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 import { MalformedRequestException } from '../exceptions/MalformedRequestException.js';
 import type { ApiResponse } from '../types/index.js';
 
 /**
  * Request headers for TradingView API
  */
-const REQUEST_HEADERS = {
+export const REQUEST_HEADERS = {
   'Content-Type': 'application/json',
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
   'Origin': 'https://www.tradingview.com',
@@ -15,13 +15,9 @@ const REQUEST_HEADERS = {
 /**
  * Make a POST request to TradingView API
  */
-export async function post(url: string, payload: any): Promise<ApiResponse> {
+export async function post(url: string, payload: any, config:AxiosRequestConfig<any, any>): Promise<ApiResponse> {
   try {
-    const response = await axios.post(url, payload, {
-      headers: REQUEST_HEADERS,
-      timeout: 30000,
-      validateStatus: (status) => status < 500, // Don't throw on 4xx errors
-    });
+    const response = await axios.post(url, payload, config);
 
     // Check for error responses
     if (response.status >= 400) {

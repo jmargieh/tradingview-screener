@@ -8,10 +8,11 @@ import type {
   SortConfig,
   SymbolsConfig,
 } from '../types/index.js';
-import { post, sleep } from '../utils/http.js';
+import { post, REQUEST_HEADERS, sleep } from '../utils/http.js';
 import { getColumnsToRequest } from '../utils/columns.js';
 import { FieldWithInterval } from '../fields/FieldWithInterval.js';
 import { FieldWithHistory } from '../fields/FieldWithHistory.js';
+import type { AxiosRequestConfig } from 'axios';
 
 /**
  * Base screener class for querying TradingView screeners
@@ -23,6 +24,7 @@ export abstract class BaseScreener<TField extends typeof BaseField = any> {
   protected options: Record<string, any> = { lang: 'en' };
   protected symbols: SymbolsConfig | null = null;
   protected specificFields: BaseField[] | null = null;
+  protected sessionId: string | null = null;
 
   /**
    * Subclasses should override this to enable field type validation
@@ -134,6 +136,14 @@ export abstract class BaseScreener<TField extends typeof BaseField = any> {
   }
 
   /**
+   * Set sessionId allows to send authenticated request to receive real time data
+   */
+  setSessionId(sessionId:string): this {
+    this.sessionId = sessionId;
+    return this;
+  }
+
+  /**
    * Add an option to the request
    */
   protected addOption(key: string, value: any): void {
@@ -167,14 +177,26 @@ export abstract class BaseScreener<TField extends typeof BaseField = any> {
     // Build payload
     const payload = this.buildPayload(columns);
 
+    // Make API request
+	const config:AxiosRequestConfig<any, any> = {
+      headers: {...REQUEST_HEADERS},
+      timeout: 30000,
+      validateStatus: (status) => status < 500, // Don't throw on 4xx errors
+    }
+
+	if(this.sessionId) {
+	  config.withCredentials = true;
+	  config.headers!['Cookie'] = 'sessionId='+this.sessionId
+	}
+
     if (printRequest) {
       console.log(`Request: ${this.url}`);
       console.log('Payload:');
       console.log(JSON.stringify(payload, null, 2));
+      console.log('config:', config);
     }
 
-    // Make API request
-    const response = await post(this.url, payload);
+    const response = await post(this.url, payload, config);
 
     // Transform response data
     const data = response.data.map((item: any) => {
