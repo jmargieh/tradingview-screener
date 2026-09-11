@@ -2,6 +2,8 @@
  * Core type definitions for TradingView Screener API
  */
 
+import type { MarketValue } from '../enums/Market';
+
 export type FieldFormat =
   | 'currency'
   | 'percent'
@@ -49,6 +51,10 @@ export interface QueryPayload {
   sort?: SortConfig;
   range: [number, number];
   columns: string[];
+}
+
+export interface StockQueryPayload extends QueryPayload {
+  markets: MarketValue[]
 }
 
 export interface ScreenerRow {

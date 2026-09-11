@@ -85,6 +85,49 @@ describe('StockScreener Integration', () => {
       expect(payload.columns).toContain('close');
     });
 
+    it('should allow other market', async () => {
+      const mockResponse = {
+        data: [],
+        totalCount: 0,
+      };
+
+      mockPost.mockResolvedValue(mockResponse);
+
+      const screener = new StockScreener();
+      screener
+        .select(StockField.NAME, StockField.PRICE)
+		.setMarkets('uk');
+
+      await screener.get();
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      const [url, payload] = mockPost.mock.calls[0];
+
+      expect(url).toBe('https://scanner.tradingview.com/uk/scan');
+      expect(payload.markets).toHaveLength(1);
+      expect(payload.markets[0]).toBe('uk');
+    });
+
+    it('should allow multi-market', async () => {
+      const mockResponse = {
+        data: [],
+        totalCount: 0,
+      };
+
+      mockPost.mockResolvedValue(mockResponse);
+
+      const screener = new StockScreener();
+      screener
+        .select(StockField.NAME, StockField.PRICE)
+		.setMarkets('uk','america');
+
+      await screener.get();
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      const [url, payload] = mockPost.mock.calls[0];
+
+      expect(url).toBe('https://scanner.tradingview.com/global/scan');
+      expect(payload.markets).toEqual(['uk','america'])
+    });
+
     it('should handle sorting', async () => {
       const mockResponse = {
         data: [],
